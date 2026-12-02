@@ -134,6 +134,14 @@
       uniteSelect.value = (opt && opt.dataset.unite) ? opt.dataset.unite : '';
     }
     mpSelect.addEventListener('change', syncUnite);
+    // Tab depuis « Quantité » : on passe à « Matière première » de la ligne
+    // suivante (créée vierge s'il n'y en a pas) au lieu du bouton « Retirer ».
+    quantiteInput.addEventListener('keydown', function (e) {
+      if (e.key !== 'Tab' || e.shiftKey || e.ctrlKey || e.altKey || e.metaKey) { return; }
+      e.preventDefault();
+      var suivante = row.nextElementSibling || addRow();
+      suivante.querySelector('.mp-select').focus();
+    });
     row.querySelector('.remove-row').addEventListener('click', function () { row.remove(); });
 
     if (prefill.matiere_premiere_id) { mpSelect.value = String(prefill.matiere_premiere_id); }
@@ -143,6 +151,7 @@
     syncUnite();
 
     container.appendChild(row);
+    return row;
   }
 
   if (INITIAL_ROWS.length > 0) {

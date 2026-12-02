@@ -214,6 +214,15 @@
   });
 
   // ── Étape 2 : lignes « par unité » ────────────────────────────────────────
+  // Navigation au clavier : Tab depuis le dernier champ de saisie d'une ligne
+  // (hors boutons) mène à « Matière première » de la ligne suivante de la même
+  // section ; s'il n'y en a pas, une nouvelle ligne vierge y est créée.
+  function aller_ligne_suivante(row, ajouter) {
+    var suivante = row.nextElementSibling;
+    if (!suivante) { suivante = ajouter(); dirty = true; }
+    suivante.querySelector('.mp-select').focus();
+  }
+
   function addUniteRow(prefill) {
     prefill = prefill || {};
     var row = document.createElement('tr');
@@ -246,6 +255,11 @@
     prixInput.addEventListener('input', syncTotal);
     qteInput.addEventListener('focus', function () { qteInput.select(); });
     prixInput.addEventListener('focus', function () { prixInput.select(); });
+    prixInput.addEventListener('keydown', function (e) {
+      if (e.key !== 'Tab' || e.shiftKey || e.ctrlKey || e.altKey || e.metaKey) { return; }
+      e.preventDefault();
+      aller_ligne_suivante(row, addUniteRow);
+    });
     row.querySelector('.remove-row').addEventListener('click', function () {
       row.remove();
       dirty = true;
@@ -312,6 +326,11 @@
     [nombrePackInput, prixPackInput, unitePackInput].forEach(function (el) {
       el.addEventListener('input', syncCalc);
       el.addEventListener('focus', function () { el.select(); });
+    });
+    unitePackInput.addEventListener('keydown', function (e) {
+      if (e.key !== 'Tab' || e.shiftKey || e.ctrlKey || e.altKey || e.metaKey) { return; }
+      e.preventDefault();
+      aller_ligne_suivante(row, addPackRow);
     });
     row.querySelector('.remove-row').addEventListener('click', function () {
       row.remove();

@@ -19,7 +19,7 @@
       {% csrf_token %}
       <div class="fml-field psf-c2"><label for="psf-new-nom">Nom du produit semi-fini <span class="fml-req" aria-hidden="true">*</span></label><input type="text" name="nom" id="psf-new-nom" required maxlength="100" class="form-control" placeholder="Ex. : Crème pâtissière" {% if focus_nom %}autofocus{% endif %} autocomplete="new-password" aria-autocomplete="none" data-lpignore="true" data-1p-ignore="true" data-bwignore="true"></div>
       <div class="fml-field"><label for="psf-new-famille">Famille <span class="fml-opt">(facultatif)</span></label><select name="matiere_premiere_famille" id="psf-new-famille" class="form-select" autocomplete="off"><option value="">— Aucune —</option>{% for f in familles_list %}<option value="{{ f.pk }}">{{ f.famille }}</option>{% endfor %}</select></div>
-      <div class="fml-field"><label for="psf-new-unite">Unité <span class="fml-opt">(facultatif)</span></label><select name="unite" id="psf-new-unite" class="form-select" autocomplete="off"><option value="">—</option>{% for value, label in unite_choices %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select></div>
+      <div class="fml-field"><label for="psf-new-unite">Unité <span class="fml-req" aria-hidden="true">*</span></label><select name="unite" id="psf-new-unite" class="form-select" autocomplete="off" required aria-describedby="psf-new-unite-error"><option value="">— Choisir —</option>{% for value, label in unite_choices %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select><div class="fml-error d-none" id="psf-new-unite-error" role="alert"></div></div>
       <div class="fml-field"><label for="psf-new-quantite">Quantité en stock</label><input type="number" step="0.001" name="quantite" id="psf-new-quantite" value="0" class="form-control no-spinner" autocomplete="new-password" aria-autocomplete="none" data-lpignore="true" data-1p-ignore="true" data-bwignore="true"></div>
       <div class="fml-field"><label for="psf-new-min">Stock minimum</label><input type="number" step="0.001" name="stock_minimum" id="psf-new-min" value="0" class="form-control no-spinner" autocomplete="new-password" aria-autocomplete="none" data-lpignore="true" data-1p-ignore="true" data-bwignore="true"></div>
       <div class="fml-add-action psf-cfull"><button type="submit" class="btn btn-primary" id="fml-add-submit"><i class="bi bi-plus-lg" aria-hidden="true"></i>Créer le produit semi-fini</button></div>
@@ -42,7 +42,7 @@
     {% if page_obj.object_list %}
     {# Les <form> vivent hors du tableau (HTML5) ; les champs s'y rattachent via form="…". #}
     {% for mp in page_obj.object_list %}
-    <form id="psf-update-{{ mp.pk }}" method="post" action="{% url 'production:produit-semi-fini-update' mp.pk %}" autocomplete="off" data-form-type="other">{% csrf_token %}</form>
+    <form id="psf-update-{{ mp.pk }}" method="post" action="{% url 'production:produit-semi-fini-update' mp.pk %}" class="psf-update-form" data-unite-field="psf-u-{{ mp.pk }}" novalidate autocomplete="off" data-form-type="other">{% csrf_token %}</form>
     <form id="psf-delete-{{ mp.pk }}" method="post" action="{% url 'production:produit-semi-fini-delete' mp.pk %}">{% csrf_token %}</form>
     {% endfor %}
 
@@ -50,7 +50,7 @@
       {% for mp in page_obj.object_list %}<tr>
         <td data-label="Nom"><label class="visually-hidden" for="psf-n-{{ mp.pk }}">Nom</label><input type="text" name="nom" id="psf-n-{{ mp.pk }}" value="{{ mp.nom }}" maxlength="100" required class="form-control" form="psf-update-{{ mp.pk }}" autocomplete="new-password" aria-autocomplete="none" data-lpignore="true" data-1p-ignore="true" data-bwignore="true">{% if mp.quantite is not None and mp.stock_minimum is not None and mp.quantite < mp.stock_minimum %}<span class="psf-low"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i> Stock faible</span>{% endif %}</td>
         <td data-label="Famille"><label class="visually-hidden" for="psf-f-{{ mp.pk }}">Famille</label><select name="matiere_premiere_famille" id="psf-f-{{ mp.pk }}" class="form-select" form="psf-update-{{ mp.pk }}" autocomplete="off"><option value="">— Aucune —</option>{% for f in familles_list %}<option value="{{ f.pk }}" {% if f.pk == mp.matiere_premiere_famille_id %}selected{% endif %}>{{ f.famille }}</option>{% endfor %}</select></td>
-        <td data-label="Unité"><label class="visually-hidden" for="psf-u-{{ mp.pk }}">Unité</label><select name="unite" id="psf-u-{{ mp.pk }}" class="form-select" form="psf-update-{{ mp.pk }}" autocomplete="off"><option value="">—</option>{% for value, label in unite_choices %}<option value="{{ value }}" {% if value == mp.unite %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></td>
+        <td data-label="Unité"><label class="visually-hidden" for="psf-u-{{ mp.pk }}">Unité</label><select name="unite" id="psf-u-{{ mp.pk }}" class="form-select psf-unite-select" form="psf-update-{{ mp.pk }}" autocomplete="off" required aria-describedby="psf-u-err-{{ mp.pk }}"><option value="">— Choisir —</option>{% for value, label in unite_choices %}<option value="{{ value }}" {% if value == mp.unite %}selected{% endif %}>{{ label }}</option>{% endfor %}</select><div class="fml-error d-none" id="psf-u-err-{{ mp.pk }}" role="alert"></div></td>
         <td data-label="Quantité" class="psf-num"><label class="visually-hidden" for="psf-q-{{ mp.pk }}">Quantité</label><input type="number" step="0.001" name="quantite" id="psf-q-{{ mp.pk }}" value="{{ mp.quantite|default_if_none:'0'|stringformat:'s' }}" class="form-control text-end no-spinner" form="psf-update-{{ mp.pk }}" autocomplete="new-password" aria-autocomplete="none" data-lpignore="true" data-1p-ignore="true" data-bwignore="true"></td>
         <td data-label="Stock minimum" class="psf-num"><label class="visually-hidden" for="psf-m-{{ mp.pk }}">Stock minimum</label><input type="number" step="0.001" name="stock_minimum" id="psf-m-{{ mp.pk }}" value="{{ mp.stock_minimum|default_if_none:'0'|stringformat:'s' }}" class="form-control text-end no-spinner" form="psf-update-{{ mp.pk }}" autocomplete="new-password" aria-autocomplete="none" data-lpignore="true" data-1p-ignore="true" data-bwignore="true"></td>
         <td class="fml-actions-col"><div class="fml-row-actions"><button type="submit" form="psf-update-{{ mp.pk }}" class="btn btn-outline-primary" aria-label="Enregistrer {{ mp.nom }}"><i class="bi bi-check-lg" aria-hidden="true"></i><span class="psf-btn-text">Enregistrer</span></button><button type="button" class="btn btn-outline-danger fml-delete-btn" data-form="psf-delete-{{ mp.pk }}" data-name="{{ mp.nom }}" aria-label="Supprimer {{ mp.nom }}"><i class="bi bi-trash" aria-hidden="true"></i><span class="psf-btn-text">Supprimer</span></button></div></td>
@@ -83,7 +83,7 @@
 @media(max-width:991.98px){.fml-hero{grid-template-columns:auto minmax(0,1fr)}.fml-hero-actions{grid-column:1/-1}.fml-add-form{grid-template-columns:1fr 1fr}.fml-add-action{grid-column:1/-1}.fml-add-action .btn{width:100%}
 .fml-table thead{display:none}.fml-table,.fml-table tbody,.fml-table tr,.fml-table td{display:block;width:100%}.fml-table tr{padding:.8rem 1rem;border-bottom:1px solid #edf0f4}.fml-table td{padding:.3rem 0;border:0}.fml-table td[data-label]::before{content:attr(data-label);display:block;margin-bottom:.2rem;color:#526071;font-size:.68rem;font-weight:800;text-transform:uppercase;letter-spacing:.05em}.fml-row-actions{justify-content:stretch}.fml-row-actions .btn{flex:1}}
 @media(max-width:575.98px){#main-content{padding:1rem .75rem}.fml-hero{padding:1rem}.fml-hero-icon{width:3.5rem;height:3.5rem;font-size:1.35rem}.fml-add-form{grid-template-columns:1fr}}
-.psf-add-form{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1rem;padding:1.1rem 1.2rem}.psf-c2{grid-column:span 2}.psf-cfull{grid-column:1/-1;display:flex;justify-content:flex-end}.psf-filter-form{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,3fr) minmax(0,3fr) auto;align-items:end;gap:1rem;padding:1.1rem 1.2rem}.psf-check{padding-bottom:.6rem}.psf-filter-actions{display:flex;gap:.5rem}.psf-active{margin-left:auto;color:#067647;font-size:.72rem;font-weight:700}.fml-panel .form-select{min-height:2.7rem;border-color:#cfd7e3;border-radius:.6rem;font-size:.85rem}.fml-table td .form-control,.fml-table td .form-select{min-height:2.5rem}.psf-table th:nth-child(1){width:24%}.psf-table th:nth-child(2){width:17%}.psf-table th:nth-child(3){width:12%}.psf-table th:nth-child(4),.psf-table th:nth-child(5){width:13%}.psf-table th:nth-child(6){width:21%}.psf-num{text-align:right!important}.psf-low{display:inline-flex;align-items:center;gap:.3rem;margin-top:.3rem;padding:.12rem .5rem;border-radius:2rem;background:#fef3f2;color:#b42318;font-size:.66rem;font-weight:700}@media(max-width:1199.98px){.psf-btn-text{display:none}.psf-table th:nth-child(6){width:14%}}@media(max-width:991.98px){.psf-add-form{grid-template-columns:1fr 1fr}.psf-filter-form{grid-template-columns:1fr 1fr}.psf-filter-actions{grid-column:1/-1}.psf-btn-text{display:inline}.psf-num{text-align:left!important}}@media(max-width:575.98px){.psf-add-form,.psf-filter-form{grid-template-columns:1fr}.psf-c2{grid-column:auto}}
+.psf-add-form{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1rem;padding:1.1rem 1.2rem}.psf-c2{grid-column:span 2}.psf-cfull{grid-column:1/-1;display:flex;justify-content:flex-end}.psf-filter-form{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,3fr) minmax(0,3fr) auto;align-items:end;gap:1rem;padding:1.1rem 1.2rem}.psf-check{padding-bottom:.6rem}.psf-filter-actions{display:flex;gap:.5rem}.psf-active{margin-left:auto;color:#067647;font-size:.72rem;font-weight:700}.fml-panel .form-select{min-height:2.7rem;border-color:#cfd7e3;border-radius:.6rem;font-size:.85rem}.fml-table td .form-control,.fml-table td .form-select{min-height:2.5rem}.psf-table th:nth-child(1){width:22%}.psf-table th:nth-child(2){width:16%}.psf-table th:nth-child(3){width:11%}.psf-table th:nth-child(4),.psf-table th:nth-child(5){width:12%}.psf-table th:nth-child(6){width:27%}.psf-table td .form-control,.psf-table td .form-select{width:100%;min-width:0}.psf-table .fml-row-actions{flex-wrap:nowrap}.psf-table .fml-row-actions .btn{flex:0 0 auto}.psf-table .fml-delete-btn .psf-btn-text{display:none}.psf-num{text-align:right!important}.fml-error{margin-top:.3rem;color:#b42318;font-size:.72rem;font-weight:600}.fml-error.d-none{display:none}.psf-low{display:inline-flex;align-items:center;gap:.3rem;margin-top:.3rem;padding:.12rem .5rem;border-radius:2rem;background:#fef3f2;color:#b42318;font-size:.66rem;font-weight:700}@media(max-width:991.98px){.psf-add-form{grid-template-columns:1fr 1fr}.psf-filter-form{grid-template-columns:1fr 1fr}.psf-filter-actions{grid-column:1/-1}.psf-table .fml-delete-btn .psf-btn-text{display:inline}.psf-num{text-align:left!important}}@media(max-width:575.98px){.psf-add-form,.psf-filter-form{grid-template-columns:1fr}.psf-c2{grid-column:auto}}
 {% endblock %}
 
 {% block extra_js %}
@@ -114,6 +114,40 @@
   }
   var s = document.getElementById('psf-nom');
   if (s) { s.addEventListener('focus', function () { s.removeAttribute('readonly'); }); }
+  // ── Unité obligatoire : message d'erreur et focus sur le champ « Unité » ──
+  function erreurUnite(select, message) {
+    var err = document.getElementById((select.getAttribute('aria-describedby') || '').split(' ')[0]);
+    select.classList.toggle('is-invalid', !!message);
+    select.setAttribute('aria-invalid', message ? 'true' : 'false');
+    if (err) { err.textContent = message || ''; err.classList.toggle('d-none', !message); }
+  }
+  function verifierUnite(select, form, e) {
+    if (select && !select.value) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      erreurUnite(select, 'Veuillez choisir l\'unité.');
+      select.focus();
+      var btn = form.id === 'fml-add-form' ? document.getElementById('fml-add-submit') : null;
+      if (btn) { btn.disabled = false; btn.innerHTML = '<i class="bi bi-plus-lg" aria-hidden="true"></i>Créer le produit semi-fini'; }
+      return false;
+    }
+    return true;
+  }
+  document.querySelectorAll('.psf-unite-select, #psf-new-unite').forEach(function (sel) {
+    sel.addEventListener('change', function () { if (sel.value) { erreurUnite(sel, ''); } });
+  });
+  var addForm = document.getElementById('fml-add-form');
+  if (addForm) {
+    addForm.addEventListener('submit', function (e) {
+      verifierUnite(document.getElementById('psf-new-unite'), addForm, e);
+    }, true);
+  }
+  document.querySelectorAll('.psf-update-form').forEach(function (f) {
+    f.addEventListener('submit', function (e) {
+      verifierUnite(document.getElementById(f.getAttribute('data-unite-field')), f, e);
+    });
+  });
+
   // Entrée dans une ligne = enregistrer cette ligne (comportement natif via form="…").
 })();
 </script>

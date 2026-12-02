@@ -105,7 +105,13 @@ class ProduitSemiFiniForm(forms.Form):
         queryset=MatierePremiereFamille.objects.order_by('famille'),
         required=False, label='Famille',
     )
-    unite = forms.ChoiceField(choices=[('', '—')] + list(MatierePremiere.UNITE_CHOICES), required=False)
+    unite = forms.ChoiceField(
+        choices=[('', '— Choisir —')] + list(MatierePremiere.UNITE_CHOICES), required=True,
+        error_messages={
+            'required': "L'unité est obligatoire : veuillez la choisir.",
+            'invalid_choice': "L'unité choisie n'est pas valide.",
+        },
+    )
     quantite = forms.DecimalField(max_digits=11, decimal_places=3, required=False)
     stock_minimum = forms.DecimalField(max_digits=11, decimal_places=3, required=False)
 

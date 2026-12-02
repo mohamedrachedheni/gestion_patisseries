@@ -4001,6 +4001,59 @@ class BonSortieDefaultsView(GroupRequiredMixin, View):
         return JsonResponse({'sortie_lignes': sortie_lignes})
 
 
+class BonSortieDerniersLivresView(GroupRequiredMixin, View):
+    """Point d'entrée AJAX du bouton « Produits dernièrement livrés » du
+    template Nouveau bon de sortie : pour le commercial concerné (l'utilisateur
+    connecté s'il est commercial — le paramètre est alors ignoré —, sinon le
+    commercial_id choisi), retourne les produits des bons de livraison de sa
+    DERNIÈRE date de livraison, regroupés par produit avec la somme des
+    quantités. Comme ailleurs (voir ClientImpayesListView), seul le DERNIER
+    BonLivraison de chaque BonLivraisonCode compte : un bon révisé plusieurs
+    fois n'est pas compté deux fois."""
+    group_required = ['Administration', 'Commercial']
+
+    def get(self, request):
+        if _is_commercial(request.user):
+            commercial_id = str(request.user.pk)
+        else:
+            commercial_id = request.GET.get('commercial_id', '').strip()
+        if not commercial_id.isdigit():
+            return JsonResponse({'date': None, 'lignes': []})
+
+        derniere_date = (
+            BonLivraison.objects.filter(user_id=commercial_id)
+            .aggregate(d=Max('bon_livraison_code__bon_livraison_at'))['d']
+        )
+        if derniere_date is None:
+            return JsonResponse({'date': None, 'lignes': []})
+
+        codes_ids = (
+            BonLivraison.objects
+            .filter(user_id=commercial_id, bon_livraison_code__bon_livraison_at=derniere_date)
+            .values('bon_livraison_code_id')
+        )
+        dernier_bl_ids = (
+            BonLivraison.objects
+            .filter(bon_livraison_code_id__in=codes_ids)
+            .values('bon_livraison_code_id')
+            .annotate(dernier_id=Max('id'))
+            .values_list('dernier_id', flat=True)
+        )
+        totaux = (
+            BonLivraisonDetaille.objects
+            .filter(bon_livraison_id__in=dernier_bl_ids, bon_livraison__user_id=commercial_id,
+                    produit__isnull=False)
+            .values('produit_id', 'produit__nom')
+            .annotate(total=Sum('quantite'))
+            .filter(total__gt=0)
+            .order_by('produit__nom')
+        )
+        return JsonResponse({
+            'date': derniere_date.isoformat(),
+            'lignes': [{'produit_id': t['produit_id'], 'quantite': str(t['total'])} for t in totaux],
+        })
+
+
 class BonSortieCreateView(GroupRequiredMixin, View):
     """Formulaire « Nouveau bon de sortie » : Section 1 (Commercial verrouillé
     sur l'utilisateur connecté — champ masqué — s'il appartient au groupe

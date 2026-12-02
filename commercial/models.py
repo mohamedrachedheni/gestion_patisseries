@@ -75,8 +75,6 @@ class Zone(models.Model):
 
 class Fournisseur(models.Model):
     TYPE_CHOICES = [
-        ('Matières premières', 'Matières premières'),
-        ('Emballages', 'Emballages'),
         ('Matières premières et Emballages', 'Matières premières et Emballages'),
         ('Équipements', 'Équipements'),
         ('Divers', 'Divers'),

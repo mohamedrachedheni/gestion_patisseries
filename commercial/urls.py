@@ -51,6 +51,7 @@ urlpatterns = [
     path('bons-sortie/',                          views.BonSortieListView.as_view(),        name='bon-sortie-list'),
     path('bons-sortie/nouveau/',                  views.BonSortieCreateView.as_view(),      name='bon-sortie-create'),
     path('bons-sortie/valeurs-defaut/',           views.BonSortieDefaultsView.as_view(),    name='bon-sortie-defaults'),
+    path('bons-sortie/derniers-livres/',          views.BonSortieDerniersLivresView.as_view(), name='bon-sortie-derniers-livres'),
     path('bons-sortie/<hashid:pk>/detail-popup/', views.BonSortieDetailPopupView.as_view(), name='bon-sortie-detail-popup'),
     path('bons-sortie/<hashid:pk>/modifier/',     views.BonSortieUpdateView.as_view(),      name='bon-sortie-update'),
     path('bons-sortie/<hashid:pk>/supprimer/',    views.BonSortieDeleteView.as_view(),      name='bon-sortie-delete'),

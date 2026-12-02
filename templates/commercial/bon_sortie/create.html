@@ -39,9 +39,9 @@
 
     <div class="blx-alert d-none" id="bs-infos-error" role="alert"></div>
 
-    <div class="{% if not is_commercial %}blx-grid-2{% endif %}">
+    <div class="bs-infos-row{% if is_commercial %} bs-infos-row-2{% endif %}">
       {% if not is_commercial %}
-      <div class="blx-field mb-md-0">
+      <div class="blx-field mb-0">
         <label class="blx-label" for="bs-commercial-select">Commercial <span class="blx-req">*</span></label>
         <select id="bs-commercial-select" name="commercial_id" class="form-select blx-input">
           <option value="">— Choisir —</option>
@@ -58,9 +58,17 @@
         <label class="blx-label" for="bs-date-input">Date <span class="blx-req">*</span></label>
         <input type="date" id="bs-date-input" name="sortie_at" value="{{ sortie_at }}" max="{{ today }}"
                class="form-control blx-input">
-        <div class="blx-hint">La date ne peut pas être dans le futur.</div>
+      </div>
+
+      <div class="blx-field mb-0 bs-derniers-field">
+        <span class="blx-label bs-derniers-spacer" aria-hidden="true">&nbsp;</span>
+        <button type="button" id="bs-derniers-btn" class="btn btn-outline-primary bs-derniers-btn"
+                title="Remplace la liste des produits par ceux de la dernière livraison du commercial">
+          <i class="bi bi-truck me-1" aria-hidden="true"></i>Produits dernièrement livrés
+        </button>
       </div>
     </div>
+    <div class="blx-hint">La date ne peut pas être dans le futur.</div>
   </section>
 
   {# ── Étape 2 : produits sortis ────────────────────────────────────────────── #}
@@ -69,7 +77,7 @@
       <span class="blx-step-num">2</span>
       <div class="flex-grow-1">
         <div class="blx-step-title">
-          Produits sortis
+          <span id="bs-step-title-text">Produits sortis</span>
           <span class="blx-count" id="bs-items-count">0</span>
         </div>
         <div class="blx-step-help">Vérifiez les quantités, puis ajoutez d'autres produits si besoin.</div>
@@ -79,7 +87,7 @@
     <div class="blx-alert d-none" id="bs-produits-error" role="alert"></div>
     <div class="blx-note blx-note-info d-none" id="bs-defaults-info" role="status"></div>
     <div class="blx-loading d-none" id="bs-loading">
-      <span class="spinner-border spinner-border-sm"></span> Chargement des produits habituels du commercial…
+      <span class="spinner-border spinner-border-sm"></span> Chargement des produits du commercial…
     </div>
 
     <div id="bs-sortie-rows"></div>
@@ -135,6 +143,12 @@
 {% block extra_css %}
 {{ block.super }}
 {% include 'commercial/bon_livraison/_blx_styles.html' %}
+<style>
+.bs-infos-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:0 1rem;align-items:end}
+.bs-infos-row-2{grid-template-columns:minmax(0,1fr) auto}
+.bs-derniers-btn{white-space:nowrap;font-weight:600;min-height:3rem;border-radius:.6rem}
+@media(max-width:767.98px){.bs-infos-row,.bs-infos-row-2{grid-template-columns:1fr;gap:.75rem 0}.bs-derniers-spacer{display:none}.bs-derniers-btn{width:100%}}
+</style>
 {% endblock %}
 
 {% block extra_js %}
@@ -143,6 +157,7 @@
   var PRODUITS = {{ produits_json|safe }};
   var PRESERVED_LIGNES = {{ detail_rows_json|safe }};
   var DEFAULTS_URL = "{% url 'commercial:bon-sortie-defaults' %}";
+  var DERNIERS_URL = "{% url 'commercial:bon-sortie-derniers-livres' %}";
   var IS_COMMERCIAL = {{ is_commercial|yesno:"true,false" }};
   var TODAY = "{{ today }}";
 
@@ -158,6 +173,8 @@
   var produitsError   = document.getElementById('bs-produits-error');
   var defaultsInfo    = document.getElementById('bs-defaults-info');
   var loadingEl       = document.getElementById('bs-loading');
+  var derniersBtn     = document.getElementById('bs-derniers-btn');
+  var stepTitleText   = document.getElementById('bs-step-title-text');
   var recapModal      = new bootstrap.Modal(document.getElementById('bs-recap-modal'));
   var recapBody       = document.getElementById('bs-recap-body');
   var recapConfirmBtn = document.getElementById('bs-recap-confirm');
@@ -319,6 +336,7 @@
 
   function refreshDefaults() {
     var requestId = ++defaultsRequestId;
+    stepTitleText.textContent = 'Produits sortis';
     var commercialId = commercialEl.value;
     showError(produitsError, '');
     if (!commercialId) {
@@ -377,6 +395,47 @@
     prevDate = dateInput.value;
     if (!dateInput.value || !confirmerRemplacement()) { return; }
     refreshDefaults();
+  });
+
+  // ── Bouton « Produits dernièrement livrés » ──────────────────────────────
+  // Remplace la liste par les produits (quantités additionnées) des bons de
+  // livraison de la dernière date du commercial.
+  derniersBtn.addEventListener('click', function () {
+    showError(infosError, '');
+    if (!commercialEl.value) {
+      signaler(infosError, 'Choisissez d\'abord le commercial.', commercialEl);
+      return;
+    }
+    if (!confirmerRemplacement()) { return; }
+    var requestId = ++defaultsRequestId;  // invalide un préremplissage en cours
+    showError(produitsError, '');
+    showBox(defaultsInfo, '');
+    derniersBtn.disabled = true;
+    setLoading(true);
+    fetch(DERNIERS_URL + '?commercial_id=' + encodeURIComponent(commercialEl.value), { credentials: 'same-origin' })
+      .then(function (r) { if (!r.ok) { throw new Error(r.status); } return r.json(); })
+      .then(function (data) {
+        if (requestId !== defaultsRequestId) { return; }
+        var lignes = data.lignes || [];
+        if (!lignes.length) {
+          showBox(defaultsInfo, '<i class="bi bi-info-circle me-1"></i>Aucune livraison enregistrée pour ce commercial : la liste actuelle est conservée.');
+          return;
+        }
+        remplir(lignes);
+        stepTitleText.textContent = 'Produits dernièrement livrés';
+        showBox(defaultsInfo, '<i class="bi bi-truck me-1"></i>' + lignes.length + ' produit' + (lignes.length > 1 ? 's' : '') +
+          ' livré' + (lignes.length > 1 ? 's' : '') + ' le ' + esc(formatDate(data.date)) +
+          ' (quantités additionnées). Corrigez les quantités si besoin.');
+        dirty = false;
+      })
+      .catch(function () {
+        if (requestId !== defaultsRequestId) { return; }
+        showError(produitsError, 'Les produits dernièrement livrés n\'ont pas pu être chargés. Réessayez ou ajoutez les produits à la main.');
+      })
+      .then(function () {
+        derniersBtn.disabled = false;
+        if (requestId === defaultsRequestId) { setLoading(false); }
+      });
   });
 
   // ── Vérification puis récapitulatif avant enregistrement ─────────────────
