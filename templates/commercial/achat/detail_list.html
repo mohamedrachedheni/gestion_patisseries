@@ -1,0 +1,128 @@
+{% extends "administration/base.html" %}
+
+{% block title %}Liste détails Achat — Commercial{% endblock %}
+{% block page_title %}Liste des détails des achats{% endblock %}
+
+{% block breadcrumb %}<nav aria-label="Fil d'Ariane"><ol class="breadcrumb mb-0"><li class="breadcrumb-item"><a href="{% url 'administration:home' %}">Accueil</a></li><li class="breadcrumb-item"><a href="{% url 'commercial:achat-list' %}">Achats</a></li><li class="breadcrumb-item active" aria-current="page">Liste détails Achat</li></ol></nav>{% endblock %}
+
+{% block content %}
+<div class="adl-page">
+  <header class="adl-hero" aria-labelledby="adl-page-title">
+    <span class="adl-hero-icon" aria-hidden="true"><i class="bi bi-list-ul"></i></span>
+    <div class="adl-hero-copy"><div class="adl-eyebrow"><i class="bi bi-basket" aria-hidden="true"></i> Approvisionnement</div><h1 id="adl-page-title">Liste des détails des achats</h1><p>Consultez, ligne par ligne, les matières premières achetées sur une période, puis ouvrez le détail d’une ligne avec « Visualiser ».</p></div>
+    <div class="adl-hero-meta"><div><span>Période</span><strong>{{ date_debut|slice:"8:10" }}/{{ date_debut|slice:"5:7" }}/{{ date_debut|slice:":4" }} au {{ date_fin|slice:"8:10" }}/{{ date_fin|slice:"5:7" }}/{{ date_fin|slice:":4" }}</strong></div><div><span>Résultats</span><strong>{{ total_count }} ligne{{ total_count|pluralize }}</strong></div></div>
+  </header>
+
+  <section class="adl-card adl-filter" aria-labelledby="adl-filter-title">
+    <div class="adl-head"><span aria-hidden="true"><i class="bi bi-funnel"></i></span><div><h2 id="adl-filter-title">Périmètre de consultation</h2><p>Choisissez les filtres, puis cliquez sur « Appliquer ».</p></div></div>
+    <form method="get" autocomplete="off" data-form-type="other" data-lpignore="true" data-1p-ignore="true" data-bwignore="true">
+      <div class="adl-field"><label for="adl-debut">Date de début</label><input type="date" name="date_debut" id="adl-debut" value="{{ date_debut }}" class="form-control" autocomplete="new-password" aria-autocomplete="none" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" required></div>
+      <div class="adl-field"><label for="adl-fin">Date de fin</label><input type="date" name="date_fin" id="adl-fin" value="{{ date_fin }}" class="form-control" autocomplete="new-password" aria-autocomplete="none" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" required></div>
+      <div class="adl-field"><label for="adl-fournisseur">Fournisseur</label><select name="fournisseur_id" id="adl-fournisseur" class="form-select" autocomplete="off"><option value="">Tous les fournisseurs</option>{% for f in fournisseurs_list %}<option value="{{ f.pk }}" {% if fournisseur_id == f.pk|stringformat:"s" %}selected{% endif %}>{{ f.raison_sociale }}</option>{% endfor %}</select></div>
+      <div class="adl-field"><label for="adl-famille">Famille de matière première</label><select name="famille_id" id="adl-famille" class="form-select" autocomplete="off"><option value="">Toutes les familles</option>{% for fa in familles_list %}<option value="{{ fa.pk }}" {% if famille_id == fa.pk|stringformat:"s" %}selected{% endif %}>{{ fa.famille }}</option>{% endfor %}</select></div>
+      <div class="adl-field"><label for="adl-matiere">Matière première</label><select name="matiere_id" id="adl-matiere" class="form-select" autocomplete="off"><option value="">Toutes les matières</option>{% for m in matieres_list %}<option value="{{ m.pk }}" {% if matiere_id == m.pk|stringformat:"s" %}selected{% endif %}>{{ m.nom }}</option>{% endfor %}</select></div>
+      <div class="adl-actions"><a href="{% url 'commercial:achat-ligne-list' %}" class="btn btn-outline-secondary"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>Réinitialiser</a><button type="submit" class="btn btn-primary"><i class="bi bi-check2" aria-hidden="true"></i>Appliquer</button></div>
+    </form>
+  </section>
+
+  <section class="adl-card" aria-labelledby="adl-results-title">
+    <header class="adl-head adl-head-between"><div class="adl-head-main"><span aria-hidden="true"><i class="bi bi-table"></i></span><div><div class="adl-label">Détails</div><h2 id="adl-results-title">Matières premières achetées</h2><p>{% if page_obj.object_list %}{{ total_count }} ligne{{ total_count|pluralize }}, classée{{ total_count|pluralize }} de la plus ancienne à la plus récente.{% else %}Aucune ligne ne correspond au périmètre actuel.{% endif %}</p></div></div>{% if page_obj.object_list %}<span class="adl-badge"><i class="bi bi-list-check" aria-hidden="true"></i>{{ total_count }} résultat{{ total_count|pluralize }}</span>{% endif %}</header>
+    {% if page_obj.object_list %}
+    <div class="adl-table-wrap"><table class="adl-table"><caption class="visually-hidden">Détails des achats de matières premières</caption><thead><tr><th scope="col">Date achat</th><th scope="col">Fournisseur</th><th scope="col">Matière première</th><th scope="col" class="adl-num">Prix unitaire</th><th scope="col" class="adl-num">Quantité</th><th scope="col">Action</th></tr></thead><tbody>{% for d in page_obj.object_list %}<tr><td><time datetime="{{ d.achat.achat_code.achat_at|date:'Y-m-d' }}">{{ d.achat.achat_code.achat_at|date:'d/m/Y' }}</time></td><td><span class="adl-strong">{{ d.achat.achat_code.fournisseur.raison_sociale }}</span></td><td><span class="adl-strong">{{ d.matiere_premiere.nom|default:"—" }}</span></td><td class="adl-num">{{ d.prix_unitaire|stringformat:'s' }} <small>TND</small></td><td class="adl-num">{{ d.quantite|stringformat:'s' }} <small>{{ d.matiere_premiere.unite|default:"" }}</small></td><td><button type="button" class="btn btn-outline-secondary adl-view" data-id="{{ d.pk }}"><i class="bi bi-eye" aria-hidden="true"></i>Visualiser</button></td></tr>{% endfor %}</tbody></table></div>
+    <div class="adl-cards">{% for d in page_obj.object_list %}<article class="adl-item"><header><span class="adl-item-title"><strong>{{ d.matiere_premiere.nom|default:"—" }}</strong><small>{{ d.achat.achat_code.achat_at|date:'d/m/Y' }} · {{ d.achat.achat_code.fournisseur.raison_sociale }}</small></span></header><dl><div><dt>Prix unitaire</dt><dd>{{ d.prix_unitaire|stringformat:'s' }} TND</dd></div><div><dt>Quantité</dt><dd>{{ d.quantite|stringformat:'s' }} {{ d.matiere_premiere.unite|default:"" }}</dd></div></dl><div class="adl-item-actions"><button type="button" class="btn btn-outline-secondary adl-view" data-id="{{ d.pk }}"><i class="bi bi-eye" aria-hidden="true"></i>Visualiser</button></div></article>{% endfor %}</div>
+    {% if is_paginated %}<footer class="adl-pager"><span>Page {{ page_obj.number }} sur {{ page_obj.paginator.num_pages }} · {{ total_count }} ligne{{ total_count|pluralize }}</span><nav aria-label="Pagination des détails"><ul>{% if page_obj.has_previous %}<li><a href="?date_debut={{ date_debut|urlencode }}&amp;date_fin={{ date_fin|urlencode }}&amp;fournisseur_id={{ fournisseur_id|urlencode }}&amp;famille_id={{ famille_id|urlencode }}&amp;matiere_id={{ matiere_id|urlencode }}&amp;page={{ page_obj.previous_page_number }}" aria-label="Page précédente"><i class="bi bi-chevron-left" aria-hidden="true"></i></a></li>{% endif %}{% for num in page_obj.paginator.page_range %}{% if page_obj.number == num %}<li><span class="active" aria-current="page">{{ num }}</span></li>{% elif num > page_obj.number|add:"-3" and num < page_obj.number|add:"3" %}<li><a href="?date_debut={{ date_debut|urlencode }}&amp;date_fin={{ date_fin|urlencode }}&amp;fournisseur_id={{ fournisseur_id|urlencode }}&amp;famille_id={{ famille_id|urlencode }}&amp;matiere_id={{ matiere_id|urlencode }}&amp;page={{ num }}">{{ num }}</a></li>{% endif %}{% endfor %}{% if page_obj.has_next %}<li><a href="?date_debut={{ date_debut|urlencode }}&amp;date_fin={{ date_fin|urlencode }}&amp;fournisseur_id={{ fournisseur_id|urlencode }}&amp;famille_id={{ famille_id|urlencode }}&amp;matiere_id={{ matiere_id|urlencode }}&amp;page={{ page_obj.next_page_number }}" aria-label="Page suivante"><i class="bi bi-chevron-right" aria-hidden="true"></i></a></li>{% endif %}</ul></nav></footer>{% endif %}
+    {% else %}<div class="adl-empty"><span><i class="bi bi-list-ul" aria-hidden="true"></i></span><h3>Aucune ligne d’achat</h3><p>Aucun achat de matière première ne correspond à ces filtres. Élargissez la période ou cliquez sur « Réinitialiser ».</p></div>{% endif %}
+  </section>
+
+  <div class="adl-modal" id="adl-modal" role="dialog" aria-modal="true" aria-labelledby="adl-modal-title" hidden>
+    <div class="adl-modal-box">
+      <header class="adl-modal-head"><div><div class="adl-label">Consultation</div><h2 id="adl-modal-title">Détail de la ligne d’achat</h2></div><button type="button" class="adl-modal-x" data-close aria-label="Fermer la fenêtre"><i class="bi bi-x-lg" aria-hidden="true"></i></button></header>
+      <div class="adl-modal-body">
+        <h3 class="adl-sub">Achat</h3>
+        <dl class="adl-info" id="adl-info-achat"></dl>
+        <h3 class="adl-sub">Ligne d’achat</h3>
+        <dl class="adl-info" id="adl-info-ligne"></dl>
+      </div>
+      <footer class="adl-modal-foot"><button type="button" class="btn btn-outline-secondary" data-close><i class="bi bi-x-lg" aria-hidden="true"></i>Fermer</button><a href="#" class="btn btn-primary" id="adl-modal-link"><i class="bi bi-box-arrow-up-right" aria-hidden="true"></i>Voir l’achat complet</a></footer>
+    </div>
+  </div>
+</div>
+{{ lignes|json_script:"adl-data" }}
+{% endblock %}
+
+{% block extra_css %}
+{{ block.super }}
+/* Liste détails Achat : ordinateur d'abord, même système que la liste des achats. */
+.adl-page{--p:#2c7be5;--pd:#1a4f9c;--ink:#172033;--mut:#667085;--bd:#e2e8f0;max-width:1700px;margin:0 auto;color:var(--ink)}
+.adl-hero{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:1.15rem;min-height:140px;padding:1.4rem 1.55rem;border-radius:1.05rem;background:linear-gradient(118deg,#17345a 0%,#235f9e 62%,#2c7be5 100%);box-shadow:0 9px 28px rgba(25,74,128,.15);color:#fff}.adl-hero-icon{display:inline-flex;align-items:center;justify-content:center;width:4.5rem;height:4.5rem;border:2px solid rgba(255,255,255,.35);border-radius:1rem;background:rgba(255,255,255,.14);font-size:1.7rem}.adl-eyebrow{display:flex;align-items:center;gap:.35rem;color:rgba(255,255,255,.68);font-size:.7rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase}.adl-hero h1{margin:.2rem 0 .25rem;font-size:clamp(1.55rem,2vw,2.05rem);font-weight:750;letter-spacing:-.02em}.adl-hero-copy>p{margin:0;max-width:720px;color:rgba(255,255,255,.78);font-size:.84rem}.adl-hero-meta{display:grid;grid-template-columns:1.2fr .8fr;min-width:340px;padding:.45rem;border:1px solid rgba(255,255,255,.16);border-radius:.78rem;background:rgba(8,31,61,.2)}.adl-hero-meta div{padding:.5rem;min-width:0}.adl-hero-meta div+div{border-left:1px solid rgba(255,255,255,.13)}.adl-hero-meta span{display:block;color:rgba(255,255,255,.62);font-size:.61rem}.adl-hero-meta strong{display:block;margin-top:.1rem;font-size:.69rem;white-space:nowrap}
+.adl-card{overflow:hidden;margin-top:1rem;border:1px solid var(--bd);border-radius:1rem;background:#fff;box-shadow:0 2px 9px rgba(16,24,40,.04)}.adl-head{display:flex;align-items:center;gap:.7rem;padding:.8rem 1rem;border-bottom:1px solid #edf0f4;background:#fbfcfe}.adl-head-between{justify-content:space-between;padding:1rem 1.2rem}.adl-head-main{display:flex;align-items:center;gap:.7rem}.adl-head span:first-child,.adl-head-main>span{display:inline-flex;flex:0 0 auto;align-items:center;justify-content:center;width:2.4rem;height:2.4rem;border-radius:.68rem;background:#eaf2fd;color:var(--p)}.adl-head h2{margin:0;font-size:.95rem;font-weight:750}.adl-head p{margin:.12rem 0 0;color:var(--mut);font-size:.68rem}.adl-label{color:var(--pd);font-size:.62rem;font-weight:800;letter-spacing:.09em;text-transform:uppercase}.adl-badge{display:inline-flex;align-items:center;gap:.3rem;padding:.34rem .58rem;border-radius:2rem;background:#eaf2fd;color:var(--pd);font-size:.67rem;font-weight:750;white-space:nowrap}
+.adl-filter form{display:grid;grid-template-columns:150px 150px repeat(3,minmax(170px,1fr));align-items:end;gap:.7rem;padding:.9rem 1rem}.adl-field label{display:block;margin-bottom:.3rem;color:#344054;font-size:.65rem;font-weight:700}.adl-field .form-control,.adl-field .form-select{min-height:2.65rem;border-color:#cfd7e3;border-radius:.6rem;font-size:.72rem}.adl-actions{display:flex;grid-column:1/-1;justify-content:flex-end;gap:.45rem}.adl-actions .btn{display:inline-flex;align-items:center;gap:.3rem;min-height:2.65rem;padding-inline:1rem;border-radius:.58rem;font-size:.68rem;font-weight:700}
+.adl-table{width:100%;border-collapse:collapse}.adl-table thead{background:#f8fafc}.adl-table th{padding:.68rem .8rem;border-bottom:1px solid var(--bd);color:var(--mut);font-size:.58rem;font-weight:800;letter-spacing:.025em;text-align:left;text-transform:uppercase}.adl-table td{padding:.7rem .8rem;border-bottom:1px solid #edf0f4;font-size:.72rem;vertical-align:middle}.adl-table tbody tr:last-child td{border-bottom:0}.adl-table tbody tr:hover{background:#f8faff}.adl-num{text-align:right!important;font-variant-numeric:tabular-nums;white-space:nowrap}.adl-table small{color:var(--mut)}.adl-strong{font-weight:650;overflow-wrap:anywhere}.adl-view{display:inline-flex;align-items:center;gap:.3rem;min-height:2.2rem;padding:.35rem .7rem;border-radius:.52rem;font-size:.62rem;font-weight:700;white-space:nowrap}.adl-cards{display:none}
+.adl-pager{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.75rem .9rem;border-top:1px solid #edf0f4;background:#fbfcfe}.adl-pager>span{color:var(--mut);font-size:.62rem}.adl-pager ul{display:flex;gap:.28rem;margin:0;padding:0;list-style:none}.adl-pager a,.adl-pager li span{display:inline-flex;align-items:center;justify-content:center;min-width:2rem;height:2rem;padding:0 .42rem;border:1px solid #dce3ec;border-radius:.48rem;color:#45576d;font-size:.65rem;font-weight:700;text-decoration:none}.adl-pager .active{border-color:var(--p);background:var(--p);color:#fff}
+.adl-empty{padding:3rem 1rem;text-align:center}.adl-empty>span{display:inline-flex;align-items:center;justify-content:center;width:3.5rem;height:3.5rem;border-radius:1rem;background:#edf4fd;color:#31577f;font-size:1.35rem}.adl-empty h3{margin:.7rem 0 .25rem;font-size:.9rem}.adl-empty p{margin:0;color:var(--mut);font-size:.68rem}
+.adl-modal{position:fixed;inset:0;z-index:2000;display:flex;align-items:center;justify-content:center;padding:1rem;background:rgba(16,24,40,.55)}.adl-modal[hidden]{display:none}.adl-modal-box{display:flex;flex-direction:column;width:100%;max-width:760px;max-height:92vh;border-radius:1rem;background:#fff;box-shadow:0 20px 50px rgba(16,24,40,.3)}.adl-modal-head{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;padding:1rem 1.2rem;border-bottom:1px solid #edf0f4}.adl-modal-head h2{margin:.1rem 0 0;font-size:1.05rem;font-weight:750}.adl-modal-x{display:inline-flex;align-items:center;justify-content:center;width:2.4rem;height:2.4rem;border:0;border-radius:.6rem;background:#f2f4f7;color:#344054}.adl-modal-body{overflow-y:auto;padding:1rem 1.2rem}.adl-sub{margin:.2rem 0 .5rem;color:var(--pd);font-size:.7rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase}.adl-info{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.8rem;margin:0 0 1rem;padding:.9rem;border:1px solid #edf0f4;border-radius:.7rem;background:#fbfcfe}.adl-info dt{color:var(--mut);font-size:.58rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase}.adl-info dd{margin:.15rem 0 0;font-size:.78rem;font-weight:700;overflow-wrap:anywhere}.adl-info .wide{grid-column:1/-1}.adl-modal-foot{display:flex;justify-content:flex-end;gap:.6rem;padding:.9rem 1.2rem;border-top:1px solid #edf0f4;background:#fbfcfe;border-radius:0 0 1rem 1rem}.adl-modal-foot .btn{display:inline-flex;align-items:center;gap:.35rem;min-height:2.6rem;border-radius:.6rem;font-size:.72rem;font-weight:700}
+.adl-page a:focus-visible,.adl-page button:focus-visible,.adl-page input:focus-visible,.adl-page select:focus-visible{outline:3px solid #174c8f;outline-offset:2px}
+@media(max-width:1199.98px){.adl-hero{grid-template-columns:auto minmax(0,1fr)}.adl-hero-meta{grid-column:1/-1}.adl-filter form{grid-template-columns:repeat(2,minmax(0,1fr))}.adl-table-wrap{display:none}.adl-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem;padding:.9rem;background:#f7f9fc}.adl-item{overflow:hidden;border:1px solid var(--bd);border-radius:.8rem;background:#fff}.adl-item>header{padding:.75rem .8rem;border-bottom:1px solid #edf0f4;background:#fbfcfe}.adl-item-title strong,.adl-item-title small{display:block}.adl-item-title small{color:var(--mut);font-size:.6rem}.adl-item dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem;margin:0;padding:.8rem}.adl-item dt{color:var(--mut);font-size:.55rem;text-transform:uppercase}.adl-item dd{margin:.1rem 0 0;font-size:.7rem;font-weight:750}.adl-item-actions{padding:0 .8rem .8rem}}
+@media(max-width:767.98px){.adl-cards{grid-template-columns:1fr}.adl-info{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:575.98px){#main-content{padding:1rem .75rem}.adl-hero{gap:.8rem;padding:1rem}.adl-hero-icon{width:3.5rem;height:3.5rem;font-size:1.35rem}.adl-hero-meta{grid-template-columns:1fr;min-width:0}.adl-hero-meta div+div{border-top:1px solid rgba(255,255,255,.13);border-left:0}.adl-filter form{grid-template-columns:1fr}.adl-actions{flex-direction:column-reverse}.adl-head-between{flex-direction:column;align-items:flex-start}.adl-pager{flex-direction:column;align-items:flex-start}.adl-info{grid-template-columns:1fr}.adl-modal-foot{flex-direction:column-reverse}}
+{% endblock %}
+
+{% block extra_js %}
+{{ block.super }}
+<script>
+(function () {
+  var dataEl = document.getElementById('adl-data');
+  var modal = document.getElementById('adl-modal');
+  if (!dataEl || !modal) return;
+  var data = JSON.parse(dataEl.textContent || '{}');
+  var lastBtn = null;
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
+      return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c];
+    });
+  }
+  function item(label, value, wide) {
+    return '<div' + (wide ? ' class="wide"' : '') + '><dt>' + esc(label) + '</dt><dd>' + esc(value) + '</dd></div>';
+  }
+
+  function ouvrir(id, btn) {
+    var d = data[id];
+    if (!d) return;
+    lastBtn = btn;
+    var statut = d.statut + ' · ' + d.mode_paiement;
+    document.getElementById('adl-info-achat').innerHTML =
+      item('Date de l’achat', d.date) + item('Numéro', d.numero) + item('Fournisseur', d.fournisseur) +
+      item('Montant total', d.total_montant + ' TND') + item('Reste à payer', d.reste_a_payer + ' TND') +
+      item('Statut · paiement', statut) +
+      item('Observation', d.observation || 'Aucune observation', true);
+    var ligne = item('Matière première', d.matiere) + item('Famille', d.famille) + item('Mode d’achat', d.mode);
+    if (d.pack) {
+      ligne += item('Nombre de packs', d.nombre_pack) + item('Prix du pack', d.prix_pack + ' TND') +
+               item('Unités par pack', d.unite_pack);
+    }
+    ligne += item('Quantité', d.quantite + (d.unite ? ' ' + d.unite : '')) +
+             item('Prix unitaire', d.prix_unitaire + ' TND') + item('Total ligne', d.total_ligne + ' TND');
+    document.getElementById('adl-info-ligne').innerHTML = ligne;
+    document.getElementById('adl-modal-link').setAttribute('href', d.url);
+    modal.hidden = false;
+    var close = modal.querySelector('[data-close]');
+    if (close) close.focus();
+  }
+
+  function fermer() {
+    modal.hidden = true;
+    if (lastBtn) lastBtn.focus();
+  }
+
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('.adl-view') : null;
+    if (b) { ouvrir(b.getAttribute('data-id'), b); return; }
+    if (e.target === modal || (e.target.closest && e.target.closest('[data-close]') && !modal.hidden)) fermer();
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && !modal.hidden) fermer();
+  });
+})();
+</script>
+{% endblock %}

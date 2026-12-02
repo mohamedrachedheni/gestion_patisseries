@@ -159,8 +159,12 @@
         <i class="bi bi-receipt"></i> Ventes
       </a>
       <a href="{% url 'commercial:achat-list' %}"
-         class="nav-link {% if 'achat' in request.resolver_match.url_name %}active{% endif %}">
+         class="nav-link {% if 'achat' in request.resolver_match.url_name and request.resolver_match.url_name != 'achat-ligne-list' %}active{% endif %}">
         <i class="bi bi-cart3"></i> Achats
+      </a>
+      <a href="{% url 'commercial:achat-ligne-list' %}"
+         class="nav-link {% if request.resolver_match.url_name == 'achat-ligne-list' %}active{% endif %}">
+        <i class="bi bi-list-ul"></i> Liste détails Achat
       </a>
       <a href="{% url 'commercial:depense-list' %}"
          class="nav-link {% if 'depense' in request.resolver_match.url_name %}active{% endif %}">

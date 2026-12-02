@@ -5311,6 +5311,110 @@ class AchatListView(GroupRequiredMixin, View):
         })
 
 
+class AchatDetailleListView(GroupRequiredMixin, View):
+    """« Liste détails Achat » : une ligne par matière première achetée sur la
+    période, avec filtres (dates, fournisseur, matière première, famille).
+    Comme dans AchatListView, seul le DERNIER Achat de chaque AchatCode compte
+    (la table Achat est un historique)."""
+    group_required = 'Administration'
+    template_name = 'commercial/achat/detail_list.html'
+    PAGINATE_BY = 25
+
+    def get(self, request):
+        from production.models import MatierePremiereFamille
+
+        today = date.today()
+        date_debut_str = request.GET.get('date_debut', '').strip()
+        date_fin_str = request.GET.get('date_fin', '').strip()
+        fournisseur_id = request.GET.get('fournisseur_id', '').strip()
+        matiere_id = request.GET.get('matiere_id', '').strip()
+        famille_id = request.GET.get('famille_id', '').strip()
+
+        try:
+            date_debut = date.fromisoformat(date_debut_str)
+        except ValueError:
+            date_debut = today - timedelta(days=6)
+        try:
+            date_fin = date.fromisoformat(date_fin_str)
+        except ValueError:
+            date_fin = today
+        if date_debut > date_fin:
+            messages.error(request, 'La date de début doit être antérieure ou égale à la date de fin.')
+            date_debut = today - timedelta(days=6)
+            date_fin = today
+
+        dernier_achat_ids = (
+            Achat.objects
+            .filter(achat_code__achat_at__gte=date_debut, achat_code__achat_at__lte=date_fin)
+            .values('achat_code_id')
+            .annotate(dernier_id=Max('id'))
+            .values_list('dernier_id', flat=True)
+        )
+        qs = (
+            AchatDetaille.objects
+            .select_related(
+                'achat__achat_code__fournisseur',
+                'matiere_premiere__matiere_premiere_famille',
+            )
+            .filter(achat_id__in=dernier_achat_ids)
+        )
+        if fournisseur_id.isdigit():
+            qs = qs.filter(achat__achat_code__fournisseur_id=fournisseur_id)
+        if matiere_id.isdigit():
+            qs = qs.filter(matiere_premiere_id=matiere_id)
+        if famille_id.isdigit():
+            qs = qs.filter(matiere_premiere__matiere_premiere_famille_id=famille_id)
+        qs = qs.order_by('achat__achat_code__achat_at', 'achat__achat_code__achat_numero', 'pk')
+
+        paginator = Paginator(qs, self.PAGINATE_BY)
+        page_obj = paginator.get_page(request.GET.get('page', 1))
+
+        # Données de la fenêtre « Visualiser » (une entrée par ligne affichée).
+        lignes = {}
+        for d in page_obj.object_list:
+            a = d.achat
+            mp = d.matiere_premiere
+            lignes[str(d.pk)] = {
+                'date': a.achat_code.achat_at.strftime('%d/%m/%Y'),
+                'numero': a.achat_code.achat_numero,
+                'fournisseur': a.achat_code.fournisseur.raison_sociale,
+                'matiere': mp.nom if mp else '—',
+                'famille': (mp.matiere_premiere_famille.famille
+                            if mp and mp.matiere_premiere_famille else '—'),
+                'unite': (mp.unite if mp and mp.unite else ''),
+                'mode': 'Par pack' if d.pack else 'Par unité',
+                'pack': d.pack,
+                'nombre_pack': str(d.nombre_pack),
+                'prix_pack': str(d.prix_pack),
+                'unite_pack': d.unite_pack,
+                'quantite': str(d.quantite),
+                'prix_unitaire': str(d.prix_unitaire),
+                'total_ligne': str(d.total_ligne),
+                'statut': a.statut,
+                'mode_paiement': a.mode_paiement,
+                'total_montant': str(a.total_montant),
+                'reste_a_payer': str(a.reste_a_payer),
+                'observation': a.observation or '',
+                'url': reverse('commercial:achat-detail', args=[a.pk]),
+            }
+
+        return render(request, self.template_name, {
+            'page_obj': page_obj,
+            'is_paginated': page_obj.has_other_pages(),
+            'total_count': paginator.count,
+            'date_debut': date_debut.isoformat(),
+            'date_fin': date_fin.isoformat(),
+            'fournisseur_id': fournisseur_id,
+            'matiere_id': matiere_id,
+            'famille_id': famille_id,
+            'fournisseurs_list': Fournisseur.objects.filter(
+                type_fournisseur=FOURNISSEUR_TYPE_ACHAT).order_by('raison_sociale'),
+            'matieres_list': MatierePremiere.objects.order_by('nom'),
+            'familles_list': MatierePremiereFamille.objects.order_by('famille'),
+            'lignes': lignes,
+        })
+
+
 def _achat_numero_suivant(achat_at):
     return str(AchatCode.objects.filter(achat_at=achat_at).count() + 1)
 
