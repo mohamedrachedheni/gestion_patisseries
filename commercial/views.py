@@ -5705,6 +5705,28 @@ class AchatCreateView(GroupRequiredMixin, View):
         return redirect('commercial:achat-list')
 
 
+class AchatMatieresSansAchatView(AchatCreateView):
+    """« Matières Premières sans achat » : le formulaire Nouvel achat, mais la
+    section « Achat par pack » est préremplie avec les matières premières qui
+    ne sont pas des produits semi-finis (produit non renseigné) et qui n'ont
+    encore aucune ligne AchatDetaille. L'enregistrement (post) est inchangé."""
+
+    def get(self, request):
+        matieres = (
+            MatierePremiere.objects
+            .filter(produit__isnull=True, achat_details__isnull=True)
+            .order_by('nom')
+        )
+        pack_rows = [
+            {'matiere_premiere_id': m.pk, 'nombre_pack': '1', 'prix_pack': '0', 'unite_pack': '1'}
+            for m in matieres
+        ]
+        return render(request, self.template_name, _achat_create_context(
+            request, pack_rows_json=json.dumps(pack_rows), sans_achat=True,
+            nb_sans_achat=len(pack_rows),
+        ))
+
+
 class AchatDeleteView(GroupRequiredMixin, View):
     """Formulaire « Suppression d'une facture Achat de matières premières » —
     même structure d'affichage que AchatCreateView mais entièrement en

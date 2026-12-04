@@ -136,7 +136,7 @@
     </div>
   </div>
 
-  <div class="sidebar-group {% if 'solde-caisse' in request.resolver_match.url_name or 'transaction' in request.resolver_match.url_name or 'transfere' in request.resolver_match.url_name or 'vente' in request.resolver_match.url_name or 'achat' in request.resolver_match.url_name or 'depense' in request.resolver_match.url_name or request.resolver_match.app_name == 'backups' %}sidebar-group-active sidebar-group-open{% endif %}">
+  <div class="sidebar-group {% if 'solde-caisse' in request.resolver_match.url_name or 'transaction' in request.resolver_match.url_name or 'transfere' in request.resolver_match.url_name or 'vente' in request.resolver_match.url_name or 'achat' in request.resolver_match.url_name or 'jamais-achetee' in request.resolver_match.url_name or 'depense' in request.resolver_match.url_name or request.resolver_match.app_name == 'backups' %}sidebar-group-active sidebar-group-open{% endif %}">
     <button type="button" class="nav-link sidebar-group-toggle" aria-controls="sidebar-submenu-finance">
       <i class="bi bi-wallet2"></i> Finance
       <i class="bi bi-chevron-down sidebar-group-chevron ms-auto"></i>
@@ -165,6 +165,10 @@
       <a href="{% url 'commercial:achat-ligne-list' %}"
          class="nav-link {% if request.resolver_match.url_name == 'achat-ligne-list' %}active{% endif %}">
         <i class="bi bi-list-ul"></i> Liste détails Achat
+      </a>
+      <a href="{% url 'commercial:mp-jamais-achetee' %}"
+         class="nav-link {% if request.resolver_match.url_name == 'mp-jamais-achetee' %}active{% endif %}">
+        <i class="bi bi-basket"></i> Matières Premières sans achat
       </a>
       <a href="{% url 'commercial:depense-list' %}"
          class="nav-link {% if 'depense' in request.resolver_match.url_name %}active{% endif %}">
