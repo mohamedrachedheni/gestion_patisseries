@@ -5711,20 +5711,30 @@ class AchatMatieresSansAchatView(AchatCreateView):
     ne sont pas des produits semi-finis (produit non renseigné) et qui n'ont
     encore aucune ligne AchatDetaille. L'enregistrement (post) est inchangé."""
 
+    titre_sans_achat = 'Matières premières sans achat'
+    dans_une_recette = False
+
     def get(self, request):
-        matieres = (
-            MatierePremiere.objects
-            .filter(produit__isnull=True, achat_details__isnull=True)
-            .order_by('nom')
-        )
+        matieres = MatierePremiere.objects.filter(produit__isnull=True, achat_details__isnull=True)
+        if self.dans_une_recette:
+            matieres = matieres.filter(recette_details__isnull=False)
+        matieres = matieres.distinct().order_by('nom')
         pack_rows = [
             {'matiere_premiere_id': m.pk, 'nombre_pack': '1', 'prix_pack': '0', 'unite_pack': '1'}
             for m in matieres
         ]
         return render(request, self.template_name, _achat_create_context(
             request, pack_rows_json=json.dumps(pack_rows), sans_achat=True,
-            nb_sans_achat=len(pack_rows),
+            nb_sans_achat=len(pack_rows), titre_sans_achat=self.titre_sans_achat,
+            dans_une_recette=self.dans_une_recette,
         ))
+
+
+class AchatRecetteMatieresSansAchatView(AchatMatieresSansAchatView):
+    """« Recette Matrs 1er sans achat » : comme la vue ci-dessus, mais limitée
+    aux matières premières utilisées dans au moins une recette (RecetteDetaille)."""
+    titre_sans_achat = 'Matières premières de recettes sans achat'
+    dans_une_recette = True
 
 
 class AchatDeleteView(GroupRequiredMixin, View):

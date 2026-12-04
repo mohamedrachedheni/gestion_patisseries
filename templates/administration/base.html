@@ -166,6 +166,10 @@
          class="nav-link {% if request.resolver_match.url_name == 'achat-ligne-list' %}active{% endif %}">
         <i class="bi bi-list-ul"></i> Liste détails Achat
       </a>
+      <a href="{% url 'commercial:mp-recette-jamais-achetee' %}"
+         class="nav-link {% if request.resolver_match.url_name == 'mp-recette-jamais-achetee' %}active{% endif %}">
+        <i class="bi bi-journal-text"></i> Recette Matrs 1er sans achat
+      </a>
       <a href="{% url 'commercial:mp-jamais-achetee' %}"
          class="nav-link {% if request.resolver_match.url_name == 'mp-jamais-achetee' %}active{% endif %}">
         <i class="bi bi-basket"></i> Matières Premières sans achat
